@@ -1,0 +1,35 @@
+- name: Installer Apache et PHP
+  apt:
+    name:
+      - apache2
+      - php
+      - php-mysql
+      - libapache2-mod-php
+      - unzip
+      - wget
+    state: present
+    update_cache: yes
+
+- name: Télécharger GLPI
+  get_url:
+    url: https://github.com/glpi-project/glpi/releases/download/10.0.12/glpi-10.0.12.tgz
+    dest: /tmp/glpi.tgz
+
+- name: Décompresser GLPI
+  unarchive:
+    src: /tmp/glpi.tgz
+    dest: /var/www/html/
+    remote_src: yes
+
+- name: Changer les permissions
+  file:
+    path: /var/www/html/glpi
+    state: directory
+    owner: www-data
+    group: www-data
+    recurse: yes
+
+- name: Redémarrer Apache
+  service:
+    name: apache2
+    state: restarted

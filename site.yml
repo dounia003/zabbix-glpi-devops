@@ -1,0 +1,22 @@
+- hosts: all
+  become: yes
+  tasks:
+    - name: Mettre à jour les packages
+      apt:
+        update_cache: yes
+        upgrade: dist
+
+- hosts: glpi
+  become: yes
+  roles:
+    - glpi
+
+- hosts: zabbix
+  become: yes
+  roles:
+    - zabbix
+
+- hosts: clients
+  become: yes
+  roles:
+    - zabbix_agent

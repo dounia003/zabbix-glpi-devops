@@ -1,0 +1,7 @@
+- name: Déployer GLPI, Zabbix et Webhook
+  hosts: all
+  become: true
+  roles:
+    - glpi
+    - zabbix
+    - webhook

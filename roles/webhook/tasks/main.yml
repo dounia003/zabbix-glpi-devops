@@ -1,0 +1,38 @@
+- name: Installer Node.js
+  apt:
+    name: nodejs
+    state: present
+
+- name: Installer npm
+  apt:
+    name: npm
+    state: present
+
+- name: Copier le webhook
+  copy:
+    src: ~/zabbix-glpi-devops/webhook-glpi-test.js
+    dest: /opt/webhook-glpi-test.js
+    mode: '0755'
+
+- name: Créer un service systemd pour le webhook
+  copy:
+    dest: /etc/systemd/system/webhook.service
+    content: |
+      [Unit]
+      Description=GLPi Webhook
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/bin/node /opt/webhook-glpi-test.js
+      Restart=always
+      User=root
+      Environment=NODE_ENV=production
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Activer et démarrer le service webhook
+  systemd:
+    name: webhook
+    state: started
+    enabled: yes

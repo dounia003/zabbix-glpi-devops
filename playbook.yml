@@ -1,0 +1,84 @@
+#- name: Déployer GLPI, Zabbix et Webhook
+ # hosts: all
+  #become: true
+  #roles:
+   # - glpi
+   # - zabbix
+   # - webhook
+---
+# ========================================
+# PLAYBOOK ANSIBLE - INFRASTRUCTURE DEVOPS
+# Déploiement automatisé : GLPI + Zabbix + Webhook
+# ========================================
+
+- name: "Déploiement GLPI - Serveur de gestion IT"
+  hosts: glpi_server
+  become: yes
+  vars:
+    glpi_version: "10.0.19"
+    apache_document_root: "/var/www/html"
+    
+  roles:
+    - role: glpi
+      tags: glpi
+
+- name: "Déploiement Zabbix - Serveur de monitoring"
+  hosts: zabbix_server
+  become: yes
+  vars:
+    zabbix_version: "6.4"
+    mysql_root_password: "zabbix"
+    zabbix_db_password: "zabbix"
+    
+  roles:
+    - role: zabbix
+      tags: zabbix
+    - role: webhook
+      tags: webhook
+
+- name: "Configuration clients (si disponibles)"
+  hosts: client1
+  become: yes
+  ignore_unreachable: yes
+  
+  tasks:
+    - name: "Installation agent Zabbix sur client"
+      block:
+        - name: "Ajout du dépôt Zabbix"
+          get_url:
+            url: "https://repo.zabbix.com/zabbix/6.4/ubuntu/pool/main/z/zabbix-release/zabbix-release_6.4-1+ubuntu22.04_all.deb"
+            dest: "/tmp/zabbix-release.deb"
+
+        - name: "Installation du package de dépôt"
+          apt:
+            deb: "/tmp/zabbix-release.deb"
+            state: present
+
+        - name: "Mise à jour des dépôts"
+          apt:
+            update_cache: yes
+
+        - name: "Installation agent Zabbix"
+          apt:
+            name: zabbix-agent
+            state: present
+
+        - name: "Configuration agent Zabbix"
+          lineinfile:
+            path: /etc/zabbix/zabbix_agentd.conf
+            regexp: "^Server="
+            line: "Server=192.168.100.30"
+            backup: yes
+
+        - name: "Démarrage agent Zabbix"
+          systemd:
+            name: zabbix-agent
+            state: restarted
+            enabled: yes
+
+      rescue:
+        - name: "Client injoignable - continuons sans lui"
+          debug:
+            msg: "Client non accessible - déploiement partiel OK"
+
+  tags: clients
